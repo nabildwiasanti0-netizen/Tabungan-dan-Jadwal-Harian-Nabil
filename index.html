@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nabil's Daily & Finance Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    },
+                    colors: {
+                        softPink: '#FFC8DD',
+                        softBlue: '#BDE0FE',
+                        softPurple: '#CDB4DB',
+                        softGreen: '#d8f3dc',
+                        darkText: '#2b2d42',
+                        lightText: '#8d99ae'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f8f9fa;
+            /* Soft gradient background */
+            background-image: radial-gradient(circle at top right, #e0c3fc20, #8ec5fc20);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.05);
+        }
+        /* Custom Scrollbar for a cleaner look */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CDB4DB;
+            border-radius: 10px;
+        }
+        .nav-active {
+            color: #CDB4DB;
+            transform: translateY(-5px);
+            transition: all 0.3s ease;
+        }
+        .nav-item {
+            transition: all 0.3s ease;
+        }
+        .task-done {
+            text-decoration: line-through;
+            color: #8d99ae;
+            opacity: 0.7;
+        }
+        /* Toast animation */
+        @keyframes slideUp {
+            from { transform: translateY(100px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .toast-animate {
+            animation: slideUp 0.3s ease forwards;
+        }
+    </style>
+</head>
+<body class="text-darkText antialiased flex justify-center min-h-screen">
+
+    <!-- Mobile App Container -->
+    <div class="w-full max-w-md bg-[#fdfdfd] h-[100dvh] relative overflow-hidden flex flex-col shadow-2xl sm:rounded-[2.5rem] sm:h-[90vh] sm:my-auto sm:border-8 sm:border-gray-900">
+        
+        <!-- Header -->
+        <header class="bg-gradient-to-r from-softPink via-softPurple to-softBlue p-6 pt-10 rounded-b-3xl shadow-sm z-10 shrink-0">
+            <div class="flex justify-between items-center">
+                <div>
+                    <p class="text-xs font-medium text-white/80 mb-1" id="currentDate">Memuat tanggal...</p>
+                    <h1 class="text-2xl font-bold text-white drop-shadow-sm">Hi, Nabil! ✨</h1>
+                    <p class="text-sm text-white/90 font-medium">Nabil Dwi Asanti</p>
+                </div>
+                <div class="h-14 w-14 rounded-full bg-white/30 backdrop-blur-sm border-2 border-white flex items-center justify-center text-2xl shadow-lg">
+                    🌸
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 overflow-y-auto p-5 pb-24 relative" id="mainContent">
+            
+            <!-- ================= VIEW: HOME ================= -->
+            <div id="view-home" class="space-y-6">
+                <!-- Vibe Check / Motivation -->
+                <div class="glass-card rounded-2xl p-4 flex items-center gap-4">
+                    <div class="text-3xl">✨</div>
+                    <div>
+                        <h3 class="font-semibold text-sm">Quote Hari Ini</h3>
+                        <p class="text-xs text-lightText italic">"Sedikit demi sedikit, lama-lama jadi bukit. Yuk hemat buat masa depan!"</p>
+                    </div>
+                </div>
+
+                <!-- Keuangan Summary -->
+                <div class="bg-white rounded-3xl p-5 shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-50">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="font-bold text-gray-700">Sisa Budget Bulan Ini 💸</h2>
+                        <button onclick="switchTab('finance')" class="text-xs text-softPurple font-semibold">Detail</button>
+                    </div>
+                    <div class="text-3xl font-bold text-softBlue mb-2" id="homeSisaBudget">Rp 0</div>
+                    
+                    <!-- Progress Bar -->
+                    <div class="w-full bg-gray-100 rounded-full h-2.5 mb-1 mt-4">
+                        <div class="bg-gradient-to-r from-softBlue to-softPurple h-2.5 rounded-full" id="homeBudgetBar" style="width: 100%"></div>
+                    </div>
+                    <p class="text-[10px] text-gray-400 text-right" id="homeBudgetStatus">100% tersisa</p>
+                </div>
+
+                <!-- Jadwal Summary -->
+                <div>
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="font-bold text-gray-700">Jadwal Terdekat 📅</h2>
+                        <button onclick="switchTab('schedule')" class="text-xs text-softPurple font-semibold">Lihat Semua</button>
+                    </div>
+                    <div id="homeScheduleList" class="space-y-3">
+                        <!-- Diisi oleh JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= VIEW: JADWAL ================= -->
+            <div id="view-schedule" class="hidden space-y-5">
+                <div class="text-center mb-6">
+                    <h2 class="text-xl font-bold text-gray-700">To-Do List & Jadwal 📝</h2>
+                    <p class="text-xs text-lightText">Stay produktif ya, Nabil!</p>
+                </div>
+
+                <!-- Form Tambah Jadwal -->
+                <div class="glass-card rounded-2xl p-4">
+                    <form id="formSchedule" onsubmit="addSchedule(event)" class="space-y-3">
+                        <div>
+                            <input type="text" id="taskInput" required placeholder="Mau ngapain hari ini?" class="w-full text-sm bg-white/50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-softPurple transition">
+                        </div>
+                        <div class="flex gap-2">
+                            <input type="time" id="timeInput" class="w-1/3 text-sm bg-white/50 border border-gray-200 rounded-xl px-3 py-3 focus:outline-none focus:ring-2 focus:ring-softPurple transition">
+                            <button type="submit" class="w-2/3 bg-softPurple text-white font-semibold rounded-xl text-sm shadow-md hover:bg-opacity-90 transition">
+                                + Tambah
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Daftar Jadwal -->
+                <div class="space-y-3 pt-2" id="fullScheduleList">
+                    <!-- Diisi oleh JS -->
+                </div>
+            </div>
+
+            <!-- ================= VIEW: FINANCE ================= -->
+            <div id="view-finance" class="hidden space-y-5">
+                <div class="text-center mb-4">
+                    <h2 class="text-xl font-bold text-gray-700">Catatan Cuan 💰</h2>
+                    <p class="text-xs text-lightText">Atur keuangan biar cepat kaya!</p>
+                </div>
+
+                <!-- Card Setting Budget -->
+                <div class="bg-gradient-to-tr from-softGreen to-[#b7e4c7] rounded-3xl p-5 shadow-sm text-gray-700 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 p-4 opacity-20 text-5xl">🎯</div>
+                    <p class="text-xs font-semibold mb-1">Target Budget / Saldo Awal</p>
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="text-xl font-bold" id="displayBudget">Rp 0</span>
+                        <button onclick="toggleBudgetForm()" class="text-xs bg-white/50 px-2 py-1 rounded-md hover:bg-white transition"><i class="fas fa-pen"></i></button>
+                    </div>
+                    
+                    <form id="formBudget" onsubmit="setBudget(event)" class="hidden mt-2 flex gap-2">
+                        <input type="number" id="budgetInput" placeholder="Contoh: 500000" class="w-full text-xs rounded-lg px-3 py-2 border-none focus:ring-2 focus:ring-green-400">
+                        <button type="submit" class="bg-gray-800 text-white text-xs px-3 py-2 rounded-lg">Simpan</button>
+                    </form>
+                </div>
+
+                <!-- Form Tambah Pengeluaran -->
+                <div class="glass-card rounded-2xl p-4">
+                    <h3 class="text-sm font-bold mb-3">Catat Pengeluaran 💸</h3>
+                    <form id="formExpense" onsubmit="addExpense(event)" class="space-y-3">
+                        <div>
+                            <input type="text" id="expenseName" required placeholder="Beli apa tadi?" class="w-full text-sm bg-white/50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-softPink transition">
+                        </div>
+                        <div class="flex gap-2">
+                            <div class="relative w-1/2">
+                                <span class="absolute left-3 top-3 text-sm text-gray-500">Rp</span>
+                                <input type="number" id="expenseAmount" required placeholder="0" class="w-full text-sm bg-white/50 border border-gray-200 rounded-xl pl-9 pr-3 py-3 focus:outline-none focus:ring-2 focus:ring-softPink transition">
+                            </div>
+                            <select id="expenseCategory" class="w-1/2 text-sm bg-white/50 border border-gray-200 rounded-xl px-3 py-3 focus:outline-none focus:ring-2 focus:ring-softPink transition text-gray-600">
+                                <option value="Makanan 🍔">Makanan 🍔</option>
+                                <option value="Transport 🛵">Transport 🛵</option>
+                                <option value="Shopping 🛍️">Shopping 🛍️</option>
+                                <option value="Lainnya 👽">Lainnya 👽</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="w-full bg-softPink text-gray-800 font-bold rounded-xl py-3 text-sm shadow-md hover:opacity-90 transition">
+                            Catat Sekarang!
+                        </button>
+                    </form>
+                </div>
+
+                <!-- History Pengeluaran -->
+                <div>
+                    <h3 class="text-sm font-bold text-gray-700 mb-3">History Jajanmu</h3>
+                    <div id="expenseHistory" class="space-y-3">
+                        <!-- Diisi oleh JS -->
+                    </div>
+                </div>
+
+            </div>
+
+        </main>
+
+        <!-- Bottom Navigation -->
+        <nav class="absolute bottom-0 w-full bg-white/90 backdrop-blur-md border-t border-gray-100 px-6 py-4 pb-6 sm:pb-4 z-20 rounded-b-[2.5rem]">
+            <ul class="flex justify-between items-center text-gray-400 text-xs font-medium">
+                <li class="nav-item nav-active flex flex-col items-center gap-1 cursor-pointer w-16" id="nav-home" onclick="switchTab('home')">
+                    <i class="fas fa-home text-xl"></i>
+                    <span>Home</span>
+                </li>
+                <li class="nav-item flex flex-col items-center gap-1 cursor-pointer w-16" id="nav-schedule" onclick="switchTab('schedule')">
+                    <i class="fas fa-calendar-alt text-xl"></i>
+                    <span>Jadwal</span>
+                </li>
+                <li class="nav-item flex flex-col items-center gap-1 cursor-pointer w-16" id="nav-finance" onclick="switchTab('finance')">
+                    <i class="fas fa-wallet text-xl"></i>
+                    <span>Cuan</span>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Toast Notification (Hidden by default) -->
+        <div id="toast" class="absolute bottom-24 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white text-xs px-4 py-2 rounded-full shadow-lg hidden z-50 flex items-center gap-2">
+            <i class="fas fa-check-circle text-green-400"></i>
+            <span id="toastMessage">Tersimpan!</span>
+        </div>
+
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        // --- State Management ---
+        let appData = {
+            budget: 0,
+            schedules: [],
+            expenses: []
+        };
+
+        // --- Inisialisasi ---
+        function initApp() {
+            // Setup Tanggal
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('currentDate').innerText = new Date().toLocaleDateString('id-ID', options);
+
+            // Load Data dari LocalStorage
+            const savedData = localStorage.getItem('nabilTrackerData');
+            if(savedData) {
+                appData = JSON.parse(savedData);
+            }
+
+            renderAll();
+        }
+
+        function saveData() {
+            localStorage.setItem('nabilTrackerData', JSON.stringify(appData));
+            renderAll();
+        }
+
+        // --- Render UI ---
+        function renderAll() {
+            renderSchedule();
+            renderFinance();
+        }
+
+        // --- Utilities ---
+        function formatRupiah(number) {
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(number);
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').innerText = message;
+            toast.classList.remove('hidden');
+            toast.classList.add('toast-animate');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('toast-animate');
+            }, 3000);
+        }
+
+        // --- Navigation Logic ---
+        function switchTab(tabName) {
+            // Sembunyikan semua view
+            document.getElementById('view-home').classList.add('hidden');
+            document.getElementById('view-schedule').classList.add('hidden');
+            document.getElementById('view-finance').classList.add('hidden');
+            
+            // Tampilkan view yang dipilih
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+
+            // Update Navigasi style
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('nav-active', 'text-softPurple'));
+            document.getElementById(`nav-${tabName}`).classList.add('nav-active');
+
+            // Animasi scroll ke atas
+            document.getElementById('mainContent').scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // --- Jadwal / To-Do Logic ---
+        function addSchedule(e) {
+            e.preventDefault();
+            const task = document.getElementById('taskInput').value;
+            const time = document.getElementById('timeInput').value || 'Sepanjang hari';
+
+            appData.schedules.push({
+                id: Date.now(),
+                task: task,
+                time: time,
+                isDone: false
+            });
+
+            document.getElementById('formSchedule').reset();
+            saveData();
+            showToast("Jadwal berhasil ditambah! ✨");
+        }
+
+        function toggleTask(id) {
+            const index = appData.schedules.findIndex(s => s.id === id);
+            if(index !== -1) {
+                appData.schedules[index].isDone = !appData.schedules[index].isDone;
+                saveData();
+            }
+        }
+
+        function deleteTask(id) {
+            appData.schedules = appData.schedules.filter(s => s.id !== id);
+            saveData();
+        }
+
+        function renderSchedule() {
+            const fullList = document.getElementById('fullScheduleList');
+            const homeList = document.getElementById('homeScheduleList');
+            
+            fullList.innerHTML = '';
+            homeList.innerHTML = '';
+
+            if (appData.schedules.length === 0) {
+                const emptyState = `<p class="text-xs text-center text-gray-400 py-4">Belum ada jadwal. Santai dulu deh~ ☕</p>`;
+                fullList.innerHTML = emptyState;
+                homeList.innerHTML = emptyState;
+                return;
+            }
+
+            // Urutkan jadwal yang belum selesai ke atas
+            const sortedSchedules = [...appData.schedules].sort((a, b) => a.isDone - b.isDone);
+
+            sortedSchedules.forEach((item, index) => {
+                const htmlString = `
+                    <div class="bg-white rounded-2xl p-3 flex items-center justify-between shadow-sm border border-gray-100 transition-all ${item.isDone ? 'opacity-60' : ''}">
+                        <div class="flex items-center gap-3 overflow-hidden">
+                            <button onclick="toggleTask(${item.id})" class="w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition ${item.isDone ? 'bg-softPurple border-softPurple text-white' : 'border-gray-300 text-transparent'}">
+                                <i class="fas fa-check text-xs"></i>
+                            </button>
+                            <div class="truncate">
+                                <p class="text-sm font-semibold text-gray-700 truncate ${item.isDone ? 'task-done' : ''}">${item.task}</p>
+                                <p class="text-[10px] text-gray-400"><i class="far fa-clock mr-1"></i>${item.time}</p>
+                            </div>
+                        </div>
+                        <button onclick="deleteTask(${item.id})" class="text-red-300 hover:text-red-500 p-2 shrink-0">
+                            <i class="fas fa-trash text-xs"></i>
+                        </button>
+                    </div>
+                `;
+                
+                fullList.innerHTML += htmlString;
+                
+                // Tampilkan max 3 jadwal yang belum selesai di Home
+                if (!item.isDone && homeList.children.length < 3) {
+                    homeList.innerHTML += htmlString;
+                }
+            });
+
+            if (homeList.children.length === 0) {
+                homeList.innerHTML = `<p class="text-xs text-gray-400 italic bg-white p-3 rounded-xl border border-gray-100">Wah, semua jadwal udah beres! Good job, Nabil! 🎉</p>`;
+            }
+        }
+
+        // --- Keuangan Logic ---
+        function toggleBudgetForm() {
+            const form = document.getElementById('formBudget');
+            form.classList.toggle('hidden');
+        }
+
+        function setBudget(e) {
+            e.preventDefault();
+            const amount = document.getElementById('budgetInput').value;
+            if(amount && !isNaN(amount)) {
+                appData.budget = parseFloat(amount);
+                saveData();
+                toggleBudgetForm();
+                showToast("Budget diperbarui! 🎯");
+            }
+        }
+
+        function addExpense(e) {
+            e.preventDefault();
+            const name = document.getElementById('expenseName').value;
+            const amount = parseFloat(document.getElementById('expenseAmount').value);
+            const category = document.getElementById('expenseCategory').value;
+
+            appData.expenses.push({
+                id: Date.now(),
+                name: name,
+                amount: amount,
+                category: category,
+                date: new Date().toLocaleDateString('id-ID')
+            });
+
+            document.getElementById('formExpense').reset();
+            saveData();
+            showToast("Pengeluaran dicatat! 💸");
+        }
+
+        function deleteExpense(id) {
+            appData.expenses = appData.expenses.filter(e => e.id !== id);
+            saveData();
+        }
+
+        function renderFinance() {
+            // Kalkulasi
+            const totalExpense = appData.expenses.reduce((sum, current) => sum + current.amount, 0);
+            const remainingBudget = appData.budget - totalExpense;
+            
+            // Update UI Budget Finance
+            document.getElementById('displayBudget').innerText = formatRupiah(appData.budget);
+            
+            // Update UI Home
+            const homeBudgetEl = document.getElementById('homeSisaBudget');
+            homeBudgetEl.innerText = formatRupiah(remainingBudget);
+            
+            // Warna dinamis jika sisa sedikit
+            if (remainingBudget < 0) {
+                homeBudgetEl.classList.remove('text-softBlue');
+                homeBudgetEl.classList.add('text-red-500');
+            } else {
+                homeBudgetEl.classList.remove('text-red-500');
+                homeBudgetEl.classList.add('text-softBlue');
+            }
+
+            // Progress Bar Logic
+            let percentage = 100;
+            if (appData.budget > 0) {
+                percentage = Math.max(0, (remainingBudget / appData.budget) * 100);
+            } else if (appData.budget === 0 && totalExpense > 0) {
+                percentage = 0; // Kalo ga set budget tapi ada pengeluaran
+            }
+
+            const bar = document.getElementById('homeBudgetBar');
+            bar.style.width = `${percentage}%`;
+            
+            if(percentage < 20) {
+                bar.classList.remove('from-softBlue', 'to-softPurple');
+                bar.classList.add('from-red-400', 'to-red-500');
+            } else {
+                bar.classList.remove('from-red-400', 'to-red-500');
+                bar.classList.add('from-softBlue', 'to-softPurple');
+            }
+            
+            document.getElementById('homeBudgetStatus').innerText = `${percentage.toFixed(0)}% budget tersisa`;
+
+            // Render History
+            const historyList = document.getElementById('expenseHistory');
+            historyList.innerHTML = '';
+
+            if (appData.expenses.length === 0) {
+                historyList.innerHTML = `<p class="text-xs text-center text-gray-400 py-4">Belum ada pengeluaran. Keren, hemat terus! 🤩</p>`;
+                return;
+            }
+
+            // Sort by newest
+            const sortedExpenses = [...appData.expenses].sort((a, b) => b.id - a.id);
+
+            sortedExpenses.forEach(item => {
+                historyList.innerHTML += `
+                    <div class="bg-white rounded-2xl p-3 flex justify-between items-center shadow-sm border border-gray-50">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-softPink/20 flex items-center justify-center text-xl shrink-0">
+                                ${item.category.slice(-2)}
+                            </div>
+                            <div>
+                                <p class="text-sm font-bold text-gray-700">${item.name}</p>
+                                <p class="text-[10px] text-gray-400">${item.date} • ${item.category.slice(0, -2)}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <p class="text-sm font-bold text-red-400">-${formatRupiah(item.amount)}</p>
+                            <button onclick="deleteExpense(${item.id})" class="text-gray-300 hover:text-red-500 p-1">
+                                <i class="fas fa-times text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // Jalankan saat aplikasi dibuka
+        window.onload = initApp;
+
+    </script>
+</body>
+</html>
